@@ -30,13 +30,26 @@ def ask_dimension(label: str) -> float:
         print("0보다 큰 값을 입력해 주세요.")
 
 
-def predict_price(model: Pipeline) -> None:
+def ask_price() -> float:
+    while True:
+        value = input("실제 판매 가격을 입력하세요: ").strip()
+        try:
+            price = float(value)
+        except ValueError:
+            print("숫자로 입력해 주세요.")
+            continue
+        if price > 0:
+            return price
+        print("0보다 큰 값을 입력해 주세요.")
+
+
+def collect_features() -> pd.DataFrame:
     category = ask_category()
     width = ask_dimension("가로")
     depth = ask_dimension("세로(깊이)")
     height = ask_dimension("높이")
 
-    features = pd.DataFrame(
+    return pd.DataFrame(
         [
             {
                 "category": category,
@@ -47,9 +60,37 @@ def predict_price(model: Pipeline) -> None:
             }
         ]
     )
+
+
+def predict_price(model: Pipeline) -> None:
+    features = collect_features()
     log_price = float(model.predict(features)[0])
     price = max(0.0, math.expm1(log_price))
     print(f"예상 가격: {price:,.2f}")
+
+
+def compare_price(model: Pipeline) -> None:
+    features = collect_features()
+    actual_price = ask_price()
+    log_price = float(model.predict(features)[0])
+    predicted_price = max(0.0, math.expm1(log_price))
+    lower_bound = predicted_price * 0.85
+    upper_bound = predicted_price * 1.15
+
+    if actual_price < lower_bound and not math.isclose(
+        actual_price, lower_bound, rel_tol=1e-12
+    ):
+        assessment = "저렴한 편"
+    elif actual_price > upper_bound and not math.isclose(
+        actual_price, upper_bound, rel_tol=1e-12
+    ):
+        assessment = "비싼 편"
+    else:
+        assessment = "적정"
+
+    print(f"모델 예측 가격: {predicted_price:,.2f}")
+    print(f"실제 판매 가격: {actual_price:,.2f}")
+    print(f"가격 평가: {assessment}")
 
 
 def main() -> None:
@@ -60,14 +101,16 @@ def main() -> None:
     while True:
         print("\n===== IKEA 가격 예측 =====")
         print("1. 가격 예측")
-        print("2. 기능 2 (미구현)")
+        print("2. 실제 판매 가격 평가")
         print("3. 기능 3 (미구현)")
         print("0. 종료")
         choice = input("기능을 선택하세요: ").strip()
 
         if choice == "1":
             predict_price(model)
-        elif choice in {"2", "3"}:
+        elif choice == "2":
+            compare_price(model)
+        elif choice == "3":
             print("해당 기능은 아직 구현되지 않았습니다.")
         elif choice == "0":
             print("프로그램을 종료합니다.")
