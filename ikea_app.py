@@ -93,6 +93,22 @@ def compare_price(model: Pipeline) -> None:
     print(f"가격 평가: {assessment}")
 
 
+def show_price_per_volume(model: Pipeline) -> None:
+    features = collect_features()
+    width = float(features.iloc[0]["width"])
+    depth = float(features.iloc[0]["depth"])
+    height = float(features.iloc[0]["height"])
+    volume = width * depth * height / 1_000_000
+
+    log_price = float(model.predict(features)[0])
+    predicted_price = max(0.0, math.expm1(log_price))
+    price_per_volume = predicted_price / volume
+
+    print(f"부피: {volume:,.4f} ㎥")
+    print(f"모델 예측 가격: {predicted_price:,.2f}")
+    print(f"㎥당 가격: {price_per_volume:,.2f}")
+
+
 def main() -> None:
     if not MODEL_PATH.is_file():
         raise FileNotFoundError(f"학습된 모델 파일을 찾을 수 없습니다: {MODEL_PATH}")
@@ -102,7 +118,7 @@ def main() -> None:
         print("\n===== IKEA 가격 예측 =====")
         print("1. 가격 예측")
         print("2. 실제 판매 가격 평가")
-        print("3. 기능 3 (미구현)")
+        print("3. ㎥당 가격 계산")
         print("0. 종료")
         choice = input("기능을 선택하세요: ").strip()
 
@@ -111,7 +127,7 @@ def main() -> None:
         elif choice == "2":
             compare_price(model)
         elif choice == "3":
-            print("해당 기능은 아직 구현되지 않았습니다.")
+            show_price_per_volume(model)
         elif choice == "0":
             print("프로그램을 종료합니다.")
             break
